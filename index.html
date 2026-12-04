@@ -290,6 +290,23 @@ window.parent.postMessage({
       tampilkanStatus('Gagal menghentikan kamera.', 'error');
     }
   }
+
+  /**
+ * Menerima perintah berhenti dari SIMHADIR.
+ */
+window.addEventListener('message', function(event) {
+
+  if (event.source !== window.parent) return;
+
+  if (
+    event.data &&
+    event.data.type === 'SIMHADIR_STOP_SCANNER'
+  ) {
+    berhentiScan();
+  }
+
+});
+  
 </script>
 
 </body>
