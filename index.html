@@ -236,19 +236,23 @@
     try {
       await berhentiScanInternal();
 
-      if (!window.opener || window.opener.closed) {
-        tampilkanStatus(
-          'Halaman SIMHADIR utama tidak ditemukan. Buka scanner dari aplikasi SIMHADIR.',
-          'error'
-        );
-        sedangMemproses = false;
-        return;
-      }
+     // Pastikan scanner dibuka dari halaman SIMHADIR.
+if (window.parent === window) {
 
-      window.opener.postMessage({
-        type: 'SIMHADIR_QR_RESULT',
-        qrToken: qrToken
-      }, '*');
+  tampilkanStatus(
+    'Scanner harus dibuka dari aplikasi SIMHADIR.',
+    'error'
+  );
+
+  sedangMemproses = false;
+  return;
+}
+
+// Kirim hasil QR ke halaman induk SIMHADIR.
+window.parent.postMessage({
+  type: 'SIMHADIR_QR_RESULT',
+  qrToken: qrToken
+}, '*');
 
       tampilkanStatus(
         'QR berhasil dibaca. Mengirim hasil ke SIMHADIR...',
