@@ -162,136 +162,81 @@
   </main>
 
 <script>
-  let scanner = null;
-  let scannerAktif = false;
-  let sedangMemproses = false;
+ 
+let scanner = null;
+let scannerAktif = false;
+let sedangMemproses = false;
 
-  const statusEl = document.getElementById('status');
-  const btnMulai = document.getElementById('btnMulai');
-  const btnBerhenti = document.getElementById('btnBerhenti');
+const statusEl = document.getElementById('status');
+const btnMulai = document.getElementById('btnMulai');
+const btnBerhenti = document.getElementById('btnBerhenti');
 
-  function tampilkanStatus(pesan, jenis = '') {
-    statusEl.textContent = pesan;
-    statusEl.className = jenis;
+function tampilkanStatus(pesan, jenis = '') {
+  statusEl.textContent = pesan;
+  statusEl.className = jenis;
+}
+
+
+/**
+ * Memulai kamera.
+ */
+async function mulaiScan() {
+
+  if (scannerAktif || sedangMemproses) return;
+
+  if (typeof Html5Qrcode === 'undefined') {
+    tampilkanStatus(
+      'Library scanner gagal dimuat. Periksa koneksi internet.',
+      'error'
+    );
+    return;
   }
 
-  async function mulaiScan() {
-    if (scannerAktif || sedangMemproses) return;
+  try {
 
-    if (typeof Html5Qrcode === 'undefined') {
-      tampilkanStatus('Library scanner gagal dimuat. Periksa koneksi internet.', 'error');
-      return;
+    btnMulai.disabled = true;
+
+    tampilkanStatus('Meminta izin kamera...');
+
+    if (!window.isSecureContext) {
+      throw new Error(
+        'Scanner harus dibuka melalui koneksi HTTPS.'
+      );
     }
 
-    try {
-      tampilkanStatus('Meminta izin kamera...');
+    scanner = new Html5Qrcode('kameraQR');
 
-      // Pemeriksaan kemampuan akses kamera.
-if (!window.isSecureContext) {
-  throw new Error('Halaman tidak berada dalam konteks HTTPS yang aman.');
-}
-
-if (!navigator.mediaDevices ||
-    !navigator.mediaDevices.getUserMedia) {
-  throw new Error('Browser tidak mendukung akses kamera melalui halaman ini.');
-}
-
-try {
-  const izinKamera = await navigator.permissions.query({
-    name: 'camera'
-  });
-
-  console.log('Status izin kamera:', izinKamera.state);
-} catch (e) {
-  console.log('Status izin kamera tidak dapat diperiksa:', e.message);
-}
-
-      scanner = new Html5Qrcode('kameraQR');
-
-      await scanner.start(
-        { facingMode: 'environment' },
-        {
-          fps: 10,
-          qrbox: { width: 250, height: 250 },
-          aspectRatio: 1
+    await scanner.start(
+      { facingMode: 'environment' },
+      {
+        fps: 10,
+        qrbox: {
+          width: 250,
+          height: 250
         },
-        hasilScan,
-        function() {}
-      );
+        aspectRatio: 1
+      },
+      hasilScan,
+      function() {}
+    );
 
-      scannerAktif = true;
-      btnMulai.disabled = true;
-      btnBerhenti.disabled = false;
+    scannerAktif = true;
 
-      tampilkanStatus('Kamera aktif. Arahkan ke QR Code siswa.');
+    btnMulai.disabled = true;
+    btnBerhenti.disabled = false;
 
-    } catch (error) {
-      scanner = null;
-      scannerAktif = false;
+    tampilkanStatus(
+      'Kamera aktif. Arahkan ke QR Code siswa.'
+    );
 
-      tampilkanStatus(
-        'Kamera gagal dibuka: ' + (error.message || error),
-        'error'
-      );
-    }
-  }
+  } catch (error) {
 
-  async function hasilScan(teksQR) {
-    if (sedangMemproses) return;
-
-    sedangMemproses = true;
-
-    const qrToken = String(teksQR || '').trim();
-
-    // Token siswa menggunakan format UUID.
-    const polaUUID =
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-
-    if (!polaUUID.test(qrToken)) {
-      sedangMemproses = false;
-      tampilkanStatus('QR tidak sesuai format token siswa SIMHADIR.', 'error');
-      return;
-    }
-
-    try {
-      await berhentiScanInternal();
-
-     // Pastikan scanner dibuka dari halaman SIMHADIR.
-if (window.parent === window) {
-
-  tampilkanStatus(
-    'Scanner harus dibuka dari aplikasi SIMHADIR.',
-    'error'
-  );
-
-  sedangMemproses = false;
-  return;
-}
-
-// Kirim hasil QR ke halaman induk SIMHADIR.
-window.parent.postMessage({
-  type: 'SIMHADIR_QR_RESULT',
-  qrToken: qrToken
-}, '*');
-
-      tampilkanStatus(
-        'QR berhasil dibaca. Mengirim hasil ke SIMHADIR...',
-        'success'
-      );
-
-    } catch (error) {
-      tampilkanStatus(
-        'Gagal memproses QR: ' + (error.message || error),
-        'error'
-      );
-      sedangMemproses = false;
-    }
-  }
-
-  async function berhentiScanInternal() {
-    if (scanner && scannerAktif) {
-      await scanner.stop();
-      await scanner.clear();
+    if (scanner) {
+      try {
+        scanner.clear();
+      } catch (e) {
+        console.warn(e);
+      }
     }
 
     scanner = null;
@@ -299,34 +244,176 @@ window.parent.postMessage({
 
     btnMulai.disabled = false;
     btnBerhenti.disabled = true;
+
+    tampilkanStatus(
+      'Kamera gagal dibuka: ' +
+      (error.message || error),
+      'error'
+    );
+  }
+}
+
+
+/**
+ * Memproses QR yang berhasil dibaca.
+ */
+async function hasilScan(teksQR) {
+
+  if (sedangMemproses) return;
+
+  sedangMemproses = true;
+
+  const qrToken = String(teksQR || '').trim();
+
+  const polaUUID =
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  if (!polaUUID.test(qrToken)) {
+
+    sedangMemproses = false;
+
+    tampilkanStatus(
+      'QR tidak sesuai format token siswa SIMHADIR.',
+      'error'
+    );
+
+    return;
   }
 
-  async function berhentiScan() {
+  try {
+
+    await berhentiScanInternal();
+
+    if (!window.opener || window.opener.closed) {
+      throw new Error(
+        'Halaman SIMHADIR utama tidak ditemukan. Buka scanner dari aplikasi SIMHADIR.'
+      );
+    }
+
+    window.opener.postMessage(
+      {
+        type: 'SIMHADIR_QR_RESULT',
+        qrToken: qrToken
+      },
+      '*'
+    );
+
+    tampilkanStatus(
+      'QR terbaca. Menunggu hasil pencatatan SIMHADIR...'
+    );
+
+  } catch (error) {
+
+    sedangMemproses = false;
+
+    tampilkanStatus(
+      'Gagal mengirim QR: ' +
+      (error.message || error),
+      'error'
+    );
+  }
+}
+
+
+/**
+ * Menghentikan kamera dan membersihkan area scanner.
+ */
+async function berhentiScanInternal() {
+
+  const scannerLama = scanner;
+
+  scanner = null;
+  scannerAktif = false;
+
+  if (scannerLama) {
+
     try {
-      await berhentiScanInternal();
-      sedangMemproses = false;
-      tampilkanStatus('Kamera dihentikan.');
+      await scannerLama.stop();
     } catch (error) {
-      tampilkanStatus('Gagal menghentikan kamera.', 'error');
+      console.warn('Stop scanner:', error);
+    }
+
+    try {
+      scannerLama.clear();
+    } catch (error) {
+      console.warn('Clear scanner:', error);
     }
   }
 
-  /**
- * Menerima perintah berhenti dari SIMHADIR.
+  btnMulai.disabled = false;
+  btnBerhenti.disabled = true;
+}
+
+
+/**
+ * Tombol berhenti manual.
  */
-window.addEventListener('message', function(event) {
+async function berhentiScan() {
 
-  if (event.source !== window.parent) return;
+  sedangMemproses = false;
 
-  if (
-    event.data &&
-    event.data.type === 'SIMHADIR_STOP_SCANNER'
-  ) {
-    berhentiScan();
+  await berhentiScanInternal();
+
+  tampilkanStatus('Kamera dihentikan.');
+}
+
+
+/**
+ * Menerima perintah dari SIMHADIR utama.
+ */
+window.addEventListener('message', async function(event) {
+
+  if (event.source !== window.opener) return;
+
+  if (!event.data) return;
+
+  if (event.data.type === 'SIMHADIR_STOP_SCANNER') {
+
+    sedangMemproses = false;
+
+    await berhentiScanInternal();
+
+    tampilkanStatus('Kamera dihentikan.');
+
+    return;
+  }
+
+  if (event.data.type === 'SIMHADIR_SCAN_PROCESSED') {
+
+    if (!sedangMemproses) return;
+
+    sedangMemproses = false;
+
+    tampilkanStatus(
+      'Siap memindai QR siswa berikutnya.'
+    );
+
+    // Gunakan tab yang sama untuk scan berikutnya.
+    await mulaiScan();
   }
 
 });
-  
+
+
+/**
+ * Ketika tab scanner ditutup.
+ */
+window.addEventListener('beforeunload', function() {
+
+  if (scanner && scannerAktif) {
+    scanner.stop().catch(function() {});
+  }
+
+});
+
+
+/**
+ * Status awal.
+ */
+tampilkanStatus(
+  'Tekan Mulai Scan untuk mengaktifkan kamera.'
+);
+
 </script>
 
 </body>
