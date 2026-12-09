@@ -1,4 +1,3 @@
-
 <!DOCTYPE html>
 <html lang="id">
 <head>
@@ -6,166 +5,46 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#102b50">
   <title>SIMHADIR | Scanner QR</title>
-
   <script src="https://unpkg.com/html5-qrcode"></script>
-
   <style>
-    * {
-      box-sizing: border-box;
-    }
-
-    body {
-      margin: 0;
-      padding: 24px 16px;
-      min-height: 100vh;
-      background: #f1f5f9;
-      color: #102b50;
-      font-family: Arial, sans-serif;
-      display: flex;
-      justify-content: center;
-      align-items: center;
-    }
-
-    .container {
-      width: 100%;
-      max-width: 480px;
-      background: white;
-      padding: 24px;
-      border-radius: 20px;
-      box-shadow: 0 12px 40px rgba(16,43,80,.10);
-    }
-
-    .header {
-      text-align: center;
-      margin-bottom: 22px;
-    }
-
-    .logo {
-      width: 58px;
-      height: 58px;
-      margin: auto;
-      border-radius: 16px;
-      background: #102b50;
-      color: white;
-      display: grid;
-      place-items: center;
-      font-size: 27px;
-      font-weight: bold;
-    }
-
-    h2 {
-      margin: 14px 0 5px;
-      font-size: 22px;
-    }
-
-    .subtitle {
-      color: #64748b;
-      font-size: 13px;
-    }
-
-    #kameraQR {
-      width: 100%;
-      overflow: hidden;
-      border-radius: 14px;
-      background: #0f172a;
-    }
-
-    #status {
-      margin: 16px 0;
-      padding: 13px;
-      border-radius: 10px;
-      background: #eff6ff;
-      color: #1d4ed8;
-      text-align: center;
-      font-size: 13px;
-    }
-
-    #status.error {
-      background: #fef2f2;
-      color: #b91c1c;
-    }
-
-    #status.success {
-      background: #f0fdf4;
-      color: #15803d;
-    }
-
-    .actions {
-      display: flex;
-      gap: 10px;
-    }
-
-    button {
-      flex: 1;
-      border: 0;
-      border-radius: 10px;
-      padding: 14px 10px;
-      font-size: 14px;
-      font-weight: bold;
-      cursor: pointer;
-    }
-
-    #btnMulai {
-      background: #2563eb;
-      color: white;
-    }
-
-    #btnBerhenti {
-      background: #e2e8f0;
-      color: #334155;
-    }
-
-    button:disabled {
-      opacity: .45;
-      cursor: not-allowed;
-    }
-
-    .footer {
-      margin-top: 20px;
-      text-align: center;
-      color: #94a3b8;
-      font-size: 11px;
-    }
+    *{box-sizing:border-box}
+    body{margin:0;padding:24px 16px;min-height:100vh;background:#f1f5f9;color:#102b50;font-family:Arial,sans-serif;display:flex;justify-content:center;align-items:center}
+    .container{width:100%;max-width:480px;background:#fff;padding:24px;border-radius:20px;box-shadow:0 12px 40px rgba(16,43,80,.10)}
+    .header{text-align:center;margin-bottom:22px}
+    .logo{width:58px;height:58px;margin:auto;border-radius:16px;background:#102b50;color:#fff;display:grid;place-items:center;font-size:27px;font-weight:bold}
+    h2{margin:14px 0 5px;font-size:22px}.subtitle{color:#64748b;font-size:13px}
+    #kameraQR{width:100%;overflow:hidden;border-radius:14px;background:#0f172a}
+    #status{margin:16px 0;padding:13px;border-radius:10px;background:#eff6ff;color:#1d4ed8;text-align:center;font-size:13px}
+    #status.error{background:#fef2f2;color:#b91c1c}#status.success{background:#f0fdf4;color:#15803d}
+    .actions{display:flex;gap:10px}button{flex:1;border:0;border-radius:10px;padding:14px 10px;font-size:14px;font-weight:bold;cursor:pointer}
+    #btnMulai{background:#2563eb;color:#fff}#btnBerhenti{background:#e2e8f0;color:#334155}button:disabled{opacity:.45;cursor:not-allowed}
+    .footer{margin-top:20px;text-align:center;color:#94a3b8;font-size:11px}
   </style>
 </head>
-
 <body>
-
   <main class="container">
-
     <header class="header">
       <div class="logo">S</div>
       <h2>SIMHADIR Scanner</h2>
       <div class="subtitle">SDN Sunyaragi 1 Kota Cirebon</div>
     </header>
-
     <div id="kameraQR"></div>
-
-    <div id="status">
-      Tekan Mulai Scan untuk mengaktifkan kamera.
-    </div>
-
+    <div id="status">Tekan Mulai Scan untuk mengaktifkan kamera.</div>
     <div class="actions">
-      <button id="btnMulai" onclick="mulaiScan()">
-        Mulai Scan
-      </button>
-
-      <button id="btnBerhenti" onclick="berhentiScan()" disabled>
-        Berhenti
-      </button>
+      <button id="btnMulai" onclick="mulaiScan()">Mulai Scan</button>
+      <button id="btnBerhenti" onclick="berhentiScan()" disabled>Berhenti</button>
     </div>
-
-    <div class="footer">
-      SIMHADIR · Sistem Informasi Kehadiran Siswa
-    </div>
-
+    <div class="footer">SIMHADIR · Sistem Informasi Kehadiran Siswa</div>
   </main>
-
 <script>
- 
+'use strict';
+
 let scanner = null;
 let scannerAktif = false;
+let scannerSedangMulai = false;
 let sedangMemproses = false;
+let pendingScanId = null;
+let nomorSesiKamera = 0;
 
 const statusEl = document.getElementById('status');
 const btnMulai = document.getElementById('btnMulai');
@@ -176,245 +55,152 @@ function tampilkanStatus(pesan, jenis = '') {
   statusEl.className = jenis;
 }
 
+function indukTersedia() {
+  return !!(window.opener && !window.opener.closed);
+}
 
-/**
- * Memulai kamera.
- */
 async function mulaiScan() {
-
-  if (scannerAktif || sedangMemproses) return;
-
+  if (scannerAktif || scannerSedangMulai || sedangMemproses) return;
+  if (!indukTersedia()) {
+    tampilkanStatus('Halaman SIMHADIR utama tidak ditemukan. Buka scanner dari aplikasi SIMHADIR.', 'error');
+    return;
+  }
   if (typeof Html5Qrcode === 'undefined') {
-    tampilkanStatus(
-      'Library scanner gagal dimuat. Periksa koneksi internet.',
-      'error'
-    );
+    tampilkanStatus('Library scanner gagal dimuat. Periksa koneksi internet.', 'error');
     return;
   }
 
+  scannerSedangMulai = true;
+  const sesiIni = ++nomorSesiKamera;
+  btnMulai.disabled = true;
+  btnBerhenti.disabled = false;
+  tampilkanStatus('Meminta izin kamera...');
+
+  let scannerBaru = null;
   try {
+    if (!window.isSecureContext) throw new Error('Scanner harus dibuka melalui koneksi HTTPS.');
+    scannerBaru = new Html5Qrcode('kameraQR');
+    scanner = scannerBaru;
 
-    btnMulai.disabled = true;
-
-    tampilkanStatus('Meminta izin kamera...');
-
-    if (!window.isSecureContext) {
-      throw new Error(
-        'Scanner harus dibuka melalui koneksi HTTPS.'
-      );
-    }
-
-    scanner = new Html5Qrcode('kameraQR');
-
-    await scanner.start(
+    await scannerBaru.start(
       { facingMode: 'environment' },
-      {
-        fps: 10,
-        qrbox: {
-          width: 250,
-          height: 250
-        },
-        aspectRatio: 1
-      },
+      { fps: 10, qrbox: { width: 250, height: 250 }, aspectRatio: 1 },
       hasilScan,
-      function() {}
+      function () {}
     );
+
+    // Abaikan hasil start yang sudah kedaluwarsa karena perintah berhenti.
+    if (sesiIni !== nomorSesiKamera || scanner !== scannerBaru) {
+      try { await scannerBaru.stop(); } catch (e) {}
+      try { scannerBaru.clear(); } catch (e) {}
+      return;
+    }
 
     scannerAktif = true;
-
     btnMulai.disabled = true;
     btnBerhenti.disabled = false;
-
-    tampilkanStatus(
-      'Kamera aktif. Arahkan ke QR Code siswa.'
-    );
-
+    tampilkanStatus('Kamera aktif. Arahkan ke QR Code siswa.');
   } catch (error) {
-
-    if (scanner) {
-      try {
-        scanner.clear();
-      } catch (e) {
-        console.warn(e);
-      }
-    }
-
-    scanner = null;
+    if (scanner === scannerBaru) scanner = null;
     scannerAktif = false;
-
+    if (scannerBaru) {
+      try { await scannerBaru.clear(); } catch (e) { console.warn(e); }
+    }
     btnMulai.disabled = false;
     btnBerhenti.disabled = true;
-
-    tampilkanStatus(
-      'Kamera gagal dibuka: ' +
-      (error.message || error),
-      'error'
-    );
+    tampilkanStatus('Kamera gagal dibuka: ' + (error.message || error), 'error');
+  } finally {
+    scannerSedangMulai = false;
   }
 }
 
-
-/**
- * Memproses QR yang berhasil dibaca.
- */
 async function hasilScan(teksQR) {
-
-  if (sedangMemproses) return;
-
+  if (sedangMemproses || !scannerAktif) return;
   sedangMemproses = true;
-
   const qrToken = String(teksQR || '').trim();
-
-  const polaUUID =
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+  const polaUUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
   if (!polaUUID.test(qrToken)) {
-
     sedangMemproses = false;
-
-    tampilkanStatus(
-      'QR tidak sesuai format token siswa SIMHADIR.',
-      'error'
-    );
-
+    tampilkanStatus('QR tidak sesuai format token siswa SIMHADIR.', 'error');
     return;
   }
 
   try {
-
     await berhentiScanInternal();
+    if (!indukTersedia()) throw new Error('Halaman SIMHADIR utama tidak ditemukan. Buka scanner dari aplikasi SIMHADIR.');
 
-    if (!window.opener || window.opener.closed) {
-      throw new Error(
-        'Halaman SIMHADIR utama tidak ditemukan. Buka scanner dari aplikasi SIMHADIR.'
-      );
-    }
+    pendingScanId = (window.crypto && typeof window.crypto.randomUUID === 'function')
+      ? window.crypto.randomUUID()
+      : ('scan-' + Date.now() + '-' + Math.random().toString(16).slice(2));
 
-    window.opener.postMessage(
-      {
-        type: 'SIMHADIR_QR_RESULT',
-        qrToken: qrToken
-      },
-      '*'
-    );
+    window.opener.postMessage({
+      type: 'SIMHADIR_QR_RESULT',
+      qrToken: qrToken,
+      scanId: pendingScanId
+    }, '*');
 
-    tampilkanStatus(
-      'QR terbaca. Menunggu hasil pencatatan SIMHADIR...'
-    );
-
+    tampilkanStatus('QR terbaca. Menunggu hasil pencatatan SIMHADIR...');
   } catch (error) {
-
+    pendingScanId = null;
     sedangMemproses = false;
-
-    tampilkanStatus(
-      'Gagal mengirim QR: ' +
-      (error.message || error),
-      'error'
-    );
+    tampilkanStatus('Gagal mengirim QR: ' + (error.message || error), 'error');
+    btnMulai.disabled = false;
   }
 }
 
-
-/**
- * Menghentikan kamera dan membersihkan area scanner.
- */
 async function berhentiScanInternal() {
-
   const scannerLama = scanner;
-
+  ++nomorSesiKamera;
   scanner = null;
   scannerAktif = false;
 
   if (scannerLama) {
-
-    try {
-      await scannerLama.stop();
-    } catch (error) {
-      console.warn('Stop scanner:', error);
-    }
-
-    try {
-      scannerLama.clear();
-    } catch (error) {
-      console.warn('Clear scanner:', error);
-    }
+    try { await scannerLama.stop(); } catch (error) { console.warn('Stop scanner:', error); }
+    try { scannerLama.clear(); } catch (error) { console.warn('Clear scanner:', error); }
   }
-
-  btnMulai.disabled = false;
+  btnMulai.disabled = sedangMemproses;
   btnBerhenti.disabled = true;
 }
 
-
-/**
- * Tombol berhenti manual.
- */
 async function berhentiScan() {
-
+  pendingScanId = null;
   sedangMemproses = false;
-
   await berhentiScanInternal();
-
+  btnMulai.disabled = false;
   tampilkanStatus('Kamera dihentikan.');
 }
 
-
-/**
- * Menerima perintah dari SIMHADIR utama.
- */
 window.addEventListener('message', async function(event) {
-
   if (event.source !== window.opener) return;
-
-  if (!event.data) return;
+  if (!event.data || typeof event.data !== 'object') return;
 
   if (event.data.type === 'SIMHADIR_STOP_SCANNER') {
-
+    pendingScanId = null;
     sedangMemproses = false;
-
     await berhentiScanInternal();
-
+    btnMulai.disabled = false;
     tampilkanStatus('Kamera dihentikan.');
-
     return;
   }
 
   if (event.data.type === 'SIMHADIR_SCAN_PROCESSED') {
+    const idBalasan = String(event.data.scanId || '');
+    if (!sedangMemproses || !pendingScanId || idBalasan !== pendingScanId) return;
 
-    if (!sedangMemproses) return;
-
+    // Hapus ID lama sebelum restart agar balasan yang sama tidak memicu scan ulang.
+    pendingScanId = null;
     sedangMemproses = false;
-
-    tampilkanStatus(
-      'Siap memindai QR siswa berikutnya.'
-    );
-
-    // Gunakan tab yang sama untuk scan berikutnya.
+    tampilkanStatus('Pencatatan selesai. Menyiapkan kamera untuk siswa berikutnya...');
     await mulaiScan();
   }
-
 });
 
-
-/**
- * Ketika tab scanner ditutup.
- */
 window.addEventListener('beforeunload', function() {
-
-  if (scanner && scannerAktif) {
-    scanner.stop().catch(function() {});
-  }
-
+  if (scanner && scannerAktif) scanner.stop().catch(function () {});
 });
 
-
-/**
- * Status awal.
- */
-tampilkanStatus(
-  'Tekan Mulai Scan untuk mengaktifkan kamera.'
-);
-
+tampilkanStatus('Tekan Mulai Scan untuk mengaktifkan kamera.');
 </script>
-
 </body>
 </html>
